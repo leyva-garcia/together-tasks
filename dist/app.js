@@ -13,7 +13,7 @@ if(configured){
 }
 const storageKey="together-tasks-v1";
 const uid=()=>crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join("-");
-let subscribedGroup="",displayedGroup,db,session,channel,groups=[],tasks=[],groupId="",busy=false,undoAction=null;
+let justCreated=false,subscribedGroup="",displayedGroup,db,session,channel,groups=[],tasks=[],groupId="",busy=false,undoAction=null;
 const saved=()=>{try{return JSON.parse(localStorage.getItem(storageKey))}catch{return null}};
 let local=saved()||{groups:[{id:"family",name:t("Family")}],groupId:"family",tasks:[
 {id:uid(),group_id:"family",title:t("Grocery shopping"),assignee:"Tom",done:false,created_at:new Date().toISOString()},
@@ -49,10 +49,16 @@ function render(){
  $("groups").disabled=busy||(cloud&&!session);
  $("invite-panel").hidden=!cloud||!g?.invite_code;
  $("copy-code").textContent=g?.invite_code||"";
- $("owner-panel").hidden=!ownsGroup();
+ $("owner-panel").hidden=justCreated||!ownsGroup();
+ $("new-list").hidden=justCreated;$("finish").hidden=!justCreated;$("group-dialog").classList.toggle("just-created",justCreated);
+ setText($("group-title"),justCreated?"List created":"Manage lists");
+ $("current-list").hidden=!g;$("delete-list").hidden=justCreated||!g||(cloud&&!ownsGroup());
+ setText($("current-title"),justCreated?"Now invite people to {name}":"This list: {name}",{name:g?.name||""});
 }
 const ownsGroup=()=>Boolean(cloud&&session&&groups.find(g=>g.id===groupId)?.created_by===session.user.id);
-function localLoad(){groups=local.groups;tasks=local.tasks;groupId=local.groupId;persist();render()}
+function localLoad(){
+ if(!local.groups.some(g=>g.id===local.groupId))local.groupId=local.groups[0]?.id||"";
+ groups=local.groups;tasks=local.tasks;groupId=local.groupId;persist();render()}
 let request=0;
 async function getGroups(preferred){
  const user=session?.user.id;
@@ -198,6 +204,7 @@ $("add-form").addEventListener("submit",async e=>{
 
 $("group").onchange=async()=>{clearUndo();groupId=$("group").value;if(cloud)await subscribe().catch(fail);else{local.groupId=groupId;localLoad()}};
 $("groups").onclick=async()=>{
+ justCreated=false;render();
  setText($("group-message"),"");$("members").replaceChildren();$("group-dialog").showModal();
  // Another member may have changed the code or the member list.
  if(cloud)try{await getGroups();await showMembers()}catch(e){setText($("group-message"),e.message)}
@@ -223,6 +230,25 @@ async function showMembers(){
   return li;
  }));
 }
+$("delete-list").onclick=async()=>{
+ const g=groups.find(g=>g.id===groupId);
+ if(!g)return;
+ const count=tasks.filter(x=>x.group_id===g.id).length;
+ if(!confirm(t(cloud?"Delete {name}? Its tasks ({count}) will be permanently deleted for every member. This can't be undone.":"Delete {name}? Its tasks ({count}) will be permanently deleted. This can't be undone.",{name:g.name,count})))return;
+ $("delete-list").disabled=true;
+ try{
+  if(cloud){await rpc("delete_task_group",{gid:g.id});$("group-dialog").close();await getGroups()}
+  else{
+   local.groups=local.groups.filter(x=>x.id!==g.id);local.tasks=local.tasks.filter(x=>x.group_id!==g.id);
+   localLoad();$("group-dialog").close();
+  }
+  say("{name} was deleted.",{name:g.name});
+ }catch(e){
+  // PGRST202 means the database doesn't have this function yet.
+  const message=e.code==="PGRST202"?"Deleting needs a database update. Ask the person who runs this app.":e.message;
+  if($("group-dialog").open)setText($("group-message"),message);else fail(e);
+ }finally{$("delete-list").disabled=false}
+};
 async function changeCode(button,question,action,args,message,values){
  if(!confirm(t(question,values)))return;
  button.disabled=true;
@@ -270,7 +296,9 @@ function importLists(text){
 $("help").onclick=()=>$("help-dialog").showModal();
 $("create-group").onsubmit=async e=>{
  e.preventDefault();try{const name=$("new-group").value.trim();if(!name)return;
- if(cloud){if(!session)throw Error("Sign in first.");const {data,error}=await db.rpc("create_task_group",{group_name:name});if(error)throw error;await getGroups(data)}
+ if(cloud){if(!session)throw Error("Sign in first.");const {data,error}=await db.rpc("create_task_group",{group_name:name});if(error)throw error;await getGroups(data);
+  // Creating is step one; stay open so sharing is the obvious next step.
+  $("new-group").value="";setText($("group-message"),"");justCreated=true;render();$("share-invite").focus();return}
  else{const g={id:uid(),name};local.groups.push(g);local.groupId=g.id;localLoad()}
  $("new-group").value="";$("group-dialog").close();
  }catch(err){setText($("group-message"),err.message)}

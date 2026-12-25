@@ -20,3 +20,9 @@ textarea{font:inherit;width:100%;border:1px solid #cbdcd2;border-radius:12px;pad
 button.task-text{border:0;background:none;padding:6px 0;color:inherit;text-align:left;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .unassigned{font-style:italic}
 #assign-title{overflow-wrap:anywhere}
+.wide{width:100%;margin-top:10px}
+.danger{color:#a62e2e;border-color:#e3bcb8}
+.current-list{border-top:1px solid var(--border);margin-top:22px;padding-top:16px}
+.current-list h3{overflow-wrap:anywhere}
+.current-list label{margin-top:14px}
+.just-created .current-list{border:0;margin:0;padding:0}

@@ -23,11 +23,13 @@ Choose English or Español at the top to change the app and dictation language. 
 
 On HTTPS or localhost, tap **Dictate**. Review the transcription before submitting. Speech recognition depends on browser support and microphone permission. The browser may process audio remotely.
 
-For a shared list, sign in with Google and select **Manage → Create**. Reopen **Manage** and tap **Share invitation** to send a link with any app on your phone. Browsers without a share menu copy the link instead. The other person opens it, signs in with Google and confirms. They can also paste the code into **Join with a code**.
+For a shared list, sign in with Google and select **Manage**, enter a name and tap **Create list**. The next step offers **Share invitation**, which is also in **Manage** later. Tap it to send a link with any app on your phone. Browsers without a share menu copy the link instead. The other person opens it, signs in with Google and confirms. They can also paste the code into **Join someone else's list**.
 
 **Keep codes private.** Anyone signed in with a valid code can join, edit tasks and share the code. Codes work until the list owner changes them. Removed tasks remain in the database for synchronization and Undo and can still be read by members through the API.
 
 The person who created a list is its owner. In **Manage**, the owner can see each member's name and email, remove members and generate a new code. The old code and links that contain it stop working immediately. Removing someone also changes the code, because they have already seen the old one. Remaining members can see and share the new code.
+
+The owner can also tap **Delete this list**. This permanently deletes the list and its tasks for every member. Local lists can be deleted the same way. Undo cannot restore them.
 
 ## Install on a phone
 
@@ -45,6 +47,8 @@ On iPhone and iPad, the installed app keeps its data separate from Safari. Sign 
 **Before deploying list owner controls**, run [database/002_list_owners.sql](database/002_list_owners.sql) once in the [Supabase SQL Editor](https://supabase.com/dashboard/project/vxxmpdmdmqczfcjugvgr/sql/new). It keeps existing lists, members and tasks. The final query shows lists whose creator could not be identified. Set `created_by` for those manually to one of their members.
 
 **Before deploying click-to-assign**, run [database/003_assign_tasks.sql](database/003_assign_tasks.sql) once in the same editor. It lets list members change who a task is assigned to.
+
+**Before deploying list deletion**, run [database/004_delete_lists.sql](database/004_delete_lists.sql) once. It lets owners delete their own lists.
 
 The TogetherTasks database, membership policies, Realtime publication and Google provider are already configured. **Skip the database installation for this project.** Both accounts use the same database on localhost and the deployed site.
 

@@ -99,5 +99,13 @@ revoke all on function public.list_task_group_members(uuid),public.rotate_task_g
 grant execute on function public.list_task_group_members(uuid),public.rotate_task_group_code(uuid),public.remove_task_group_member(uuid,uuid) to authenticated;
 revoke all on function public.create_task_group(text),public.join_task_group(text) from public,anon;
 grant execute on function public.create_task_group(text),public.join_task_group(text) to authenticated;
+create function public.delete_task_group(gid uuid) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ delete from public.groups g where g.id=gid and g.created_by=auth.uid();
+ if not found then raise exception 'Only the list owner can do this'; end if;
+end; $$;
+revoke all on function public.delete_task_group(uuid) from public,anon;
+grant execute on function public.delete_task_group(uuid) to authenticated;
 alter publication supabase_realtime add table public.tasks;
 commit;

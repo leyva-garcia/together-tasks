@@ -17,6 +17,11 @@ export const createClient=()=>({
    if(args.code!=="code-1")return {error:{message:"Invalid invitation code"}};
    fake.groups.push(...hidden.splice(0));return {data:"g1"};
   }
+  if(name==="create_task_group"){fake.groups.push({id:"g2",name:args.group_name,invite_code:"code-new",created_by:me});return {data:"g2"}}
+  if(name==="delete_task_group"){
+   if(window.oldDatabase)return {error:{code:"PGRST202",message:"Could not find the function"}};
+   fake.groups=fake.groups.filter(g=>g.id!==args.gid);return {data:null};
+  }
   if(name==="list_task_group_members")return {data:structuredClone(fake.members)};
   if(name==="remove_task_group_member")fake.members=fake.members.filter(m=>m.user_id!==args.member);
   return {data:fake.groups[0].invite_code="code-"+(++code)};
@@ -113,10 +118,46 @@ export const createClient=()=>({
  await member.click("#groups");
  await member.getByText("code-1",{exact:true}).waitFor();
  assert.equal(await member.isVisible("#owner-panel"),false);
+ assert.equal(await member.isVisible("#delete-list"),false);
  // A member removed while the app was open loses the list on return.
  await member.evaluate(()=>{fake.groups=[];document.querySelector("#group-dialog").close();dispatchEvent(new Event("online"))});
  await member.locator("#notice").filter({hasText:"Choose Manage to create a list"}).waitFor();
  assert.equal(await member.locator("#tasks li").count(),0);
+ // Create first, then share, then delete.
+ const creator=await open("http://localhost:8000/");
+ await creator.click("#groups");
+ await creator.fill("#new-group","Trip");
+ if(process.env.SHOT_NEW)await creator.screenshot({path:process.env.SHOT_NEW,fullPage:true});
+ await creator.press("#new-group","Enter");
+ await creator.getByText("Now invite people to Trip").waitFor();
+ assert.equal(await creator.isVisible("#create-group"),false);
+ assert.equal(await creator.isVisible("#delete-list"),false);
+ assert.equal(await creator.innerText("#copy-code"),"code-new");
+ if(process.env.SHOT_CREATED)await creator.screenshot({path:process.env.SHOT_CREATED});
+ await creator.click("#finish button");
+ await creator.click("#groups");
+ await creator.getByText("This list: Trip").waitFor();
+ assert(await creator.isVisible("#create-group"));
+ creator.once("dialog",d=>d.dismiss());
+ await creator.click("#delete-list");
+ assert.equal(await creator.evaluate(()=>fake.groups.length),2);
+ creator.on("dialog",d=>{assert.match(d.message(),/^Delete Trip\?/);d.accept()});
+ await creator.evaluate(()=>{window.oldDatabase=true});
+ await creator.click("#delete-list");
+ await creator.getByText("Deleting needs a database update").waitFor();
+ await creator.evaluate(()=>{window.oldDatabase=false});
+ await creator.click("#delete-list");
+ await creator.getByText("Trip was deleted.").waitFor();
+ assert.equal(await creator.inputValue("#group"),"g1");
+ const solo=await open("http://localhost:8000/?local");
+ solo.on("dialog",d=>d.accept());
+ await solo.click("#groups");await solo.click("#delete-list");
+ await solo.getByText("Family was deleted.").waitFor();
+ await solo.reload();
+ assert.equal(await solo.locator("#tasks li").count(),0);
+ await solo.click("#groups");await solo.fill("#new-group","Home");await solo.click("#create-group button");
+ await solo.fill("#task","Sweep");await solo.click("#add");
+ await solo.getByText("Sweep").waitFor();
  // Invitation links: share, copy as a fallback, then join after signing in.
  const inviter=await open("http://localhost:8000/?member");
  await inviter.click("#groups");
