@@ -11,3 +11,8 @@
 #copy-code{white-space:normal;overflow-wrap:anywhere}
 header{flex-wrap:wrap}
 @media(max-width:380px){#add-form .add-row{flex-wrap:wrap}#add{width:100%}}
+footer{flex-wrap:wrap}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+textarea{font:inherit;width:100%;border:1px solid #cbdcd2;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f9fbf9;color:#172d26}
+#owner-panel h3,#transfer h3{margin-top:18px}
+#members .outline{padding:8px 12px}

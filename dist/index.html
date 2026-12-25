@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#145c44"><title>Together Tasks</title>
-<link rel="stylesheet" href="style.css"><script src="config.js"></script><script type="module" src="app.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Tasks">
+<link rel="stylesheet" href="style.css"><script src="config.js"></script><script type="module" src="app.js"></script><script type="module" src="pwa.js"></script>
 </head>
 <body>
 <main class="shell">
@@ -27,9 +30,13 @@
 <ul id="tasks" aria-label="Open tasks"></ul><details id="completed" open hidden><summary id="completed-label">Done</summary><ul id="done-tasks" aria-label="Completed tasks"></ul></details>
 <div id="empty" hidden><span>✓</span><h3>No tasks here</h3><p>Add a task to get started.</p></div>
 </section>
-<footer><span id="mode"></span><button id="help" class="text-button">How sharing works</button></footer>
+<footer><span id="mode"></span><button id="install" class="text-button" type="button" hidden>Install app</button><button id="help" class="text-button">How sharing works</button></footer>
 </main>
-<dialog id="group-dialog"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Manage lists</h2><form id="create-group"><label for="new-group">New list name</label><div class="add-row"><input id="new-group" required maxlength="80" placeholder="Family" enterkeyhint="go"><button class="primary">Create</button></div></form><form id="join-group"><label for="invite">Join with a code</label><div class="add-row"><input id="invite" required placeholder="Invitation code" enterkeyhint="go"><button class="outline">Join</button></div></form><div id="invite-panel" hidden><label>Your invitation code</label><button id="copy-code" class="outline" type="button"></button></div><p id="group-message" role="status"></p></dialog>
+<dialog id="group-dialog"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Manage lists</h2><form id="create-group"><label for="new-group">New list name</label><div class="add-row"><input id="new-group" required maxlength="80" placeholder="Family" enterkeyhint="go"><button class="primary">Create</button></div></form><form id="join-group"><label for="invite">Join with a code</label><div class="add-row"><input id="invite" required placeholder="Invitation code" enterkeyhint="go"><button class="outline">Join</button></div></form><div id="invite-panel" hidden><label>Your invitation code</label><button id="copy-code" class="outline" type="button"></button></div>
+<div id="owner-panel" hidden><button id="new-code" class="text-button" type="button">Generate a new code</button><h3>Members</h3><ul id="members" aria-label="List members"></ul></div>
+<div id="transfer" hidden><h3>Move local lists</h3><p>Copy your lists here, then paste them in the installed app or another browser.</p><button id="copy-lists" class="outline" type="button">Copy my lists</button><form id="import-lists"><label for="backup">Paste copied lists</label><textarea id="backup" required rows="3"></textarea><button class="primary">Add these lists</button></form></div>
+<p id="group-message" role="status"></p></dialog>
 <dialog id="help-dialog"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Keep everyone in sync</h2><p>Enter a task and press Add, Enter, or Go on your phone. Tap the circle to mark it done; tap it again to reopen it. Use the × button to remove a task from the list. Tap Undo to reverse your last change.</p><p>Choose English or Español and tap Dictate in a supported browser. Your browser may send audio to its speech service. Review the text before adding it.</p><p id="share-help"></p></dialog>
+<dialog id="install-dialog"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Install on iPhone or iPad</h2><p>1. Open this page in Safari and tap Share.</p><p>2. Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p><p>3. Open Tasks from your Home Screen. For shared lists, sign in there once.</p><p>Local lists don’t move by themselves. Tap Use locally, then Manage → Copy my lists. In the installed app, do the same and paste them.</p></dialog>
 </body></html>
 

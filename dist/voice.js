@@ -3,8 +3,11 @@ export function setupVoice($) {
   const mic = $("mic"), language = $("language"), task = $("task");
   const status = message => $("speech-status").textContent = message;
   let active;
+  // Speech recognition is unreliable in iPhone and iPad Home Screen apps.
+  const homeScreen = navigator.standalone === true;
+  const keyboardHint = "To dictate, tap the task field, then the microphone on your keyboard.";
   if (!Recognition || !window.isSecureContext) {
-    status("Dictation unavailable here. Try a supported browser on HTTPS or localhost.");
+    status(homeScreen ? keyboardHint : "Dictation unavailable here. Try a supported browser on HTTPS or localhost.");
     return () => {};
   }
   $("voice").hidden = false;
@@ -44,19 +47,19 @@ export function setupVoice($) {
       };
       recognition.onerror = event => {
         if (active !== recognition) return;
-        finish(["not-allowed","service-not-allowed","audio-capture"].includes(event.error)
+        finish(homeScreen ? keyboardHint : ["not-allowed","service-not-allowed","audio-capture"].includes(event.error)
           ? "Check microphone access or type your task."
           : "Couldn’t hear you. Try again or type your task.");
       };
       recognition.onend = () => {
-        if (active === recognition) finish("No speech detected. Try again.");
+        if (active === recognition) finish(homeScreen ? keyboardHint : "No speech detected. Try again.");
       };
       mic.setAttribute("aria-pressed", "true");
       $("mic-label").textContent = "Cancel";
       language.disabled = true;
       status("Listening…");
       recognition.start();
-    } catch { finish("Dictation couldn’t start. Please type your task."); }
+    } catch { finish(homeScreen ? keyboardHint : "Dictation couldn’t start. Please type your task."); }
   };
   task.addEventListener("input", cancel);
   window.addEventListener("pagehide", cancel);

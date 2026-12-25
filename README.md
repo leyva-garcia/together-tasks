@@ -23,9 +23,24 @@ On HTTPS or localhost, choose English or Español and tap **Dictate**. Review th
 
 For a shared list, sign in with Google and select **Manage → Create**. Reopen **Manage** and tap the invitation code to copy it. Another signed-in user can paste it into **Join with a code**.
 
-**Keep codes private.** Anyone signed in with a valid code can join, edit tasks and share the code. Codes do not expire. Member removal and code rotation are unavailable. Removed tasks remain in the database for synchronization and Undo and can still be read by members through the API.
+**Keep codes private.** Anyone signed in with a valid code can join, edit tasks and share the code. Codes work until the list owner changes them. Removed tasks remain in the database for synchronization and Undo and can still be read by members through the API.
+
+The person who created a list is its owner. In **Manage**, the owner can see each member's name and email, remove members and generate a new code. The old code stops working immediately. Removing someone also changes the code, because they have already seen the old one. Remaining members can see and share the new code.
+
+## Install on a phone
+
+Open the deployed site over HTTPS.
+
+- **Android:** tap **Install app** at the bottom of the page, or use Chrome's menu.
+- **iPhone or iPad:** in Safari, tap **Share → Add to Home Screen**.
+
+The installed app opens offline. Local lists can be edited offline. Shared lists need a connection.
+
+On iPhone and iPad, the installed app keeps its data separate from Safari. Sign in once inside it to see shared lists. To move local lists, tap **Use locally**, then **Manage → Copy my lists** in Safari. Paste them in the same place in the installed app. If **Dictate** does not work there, use the microphone on the iPhone keyboard.
 
 ## Deploy the existing project
+
+**Before deploying list owner controls**, run [database/002_list_owners.sql](database/002_list_owners.sql) once in the [Supabase SQL Editor](https://supabase.com/dashboard/project/vxxmpdmdmqczfcjugvgr/sql/new). It keeps existing lists, members and tasks. The final query shows lists whose creator could not be identified. Set `created_by` for those manually to one of their members.
 
 The TogetherTasks database, membership policies, Realtime publication and Google provider are already configured. **Skip the database installation for this project.** Both accounts use the same database on localhost and the deployed site.
 
@@ -84,4 +99,6 @@ Local testing with two Google accounts in Chrome and Edge verified private list 
 3. Add and assign a task. Complete it in one browser, then reopen it in the other. Confirm both update without a reload and the first browser clears its stale Undo notice.
 4. Remove and restore the task. If updates require a reload, check the Realtime publication and connection.
 5. Test dictation in both languages on a phone over HTTPS. Verify typing still works if microphone permission is denied.
-6. Check that the deployed site does not serve the README, setup guide or database script.
+6. As the list owner, generate a new code and confirm the old one fails. Remove the second account and confirm it loses the list and cannot rejoin with the old code. Confirm a non-owner does not see the member list.
+7. Install the app on Android and iPhone. Sign in, then reopen it in airplane mode.
+8. Check that the deployed site does not serve the README, setup guide or database script.
