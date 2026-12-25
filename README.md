@@ -40,7 +40,7 @@ Open the deployed site over HTTPS.
 
 The installed app opens offline. Local lists can be edited offline. Shared lists need a connection.
 
-On iPhone and iPad, the installed app keeps its data separate from Safari. Sign in once inside it to see shared lists. To move local lists, tap **Use locally**, then **Manage → Copy my lists** in Safari. Paste them in the same place in the installed app. If **Dictate** does not work there, use the microphone on the iPhone keyboard.
+On iPhone and iPad, the installed app keeps its data separate from Safari. Sign in once inside it to see shared lists. To move local lists, tap **Switch to private lists**, then **Manage → Copy my lists** in Safari. Paste them in the same place in the installed app. If **Dictate** does not work there, use the microphone on the iPhone keyboard.
 
 ## Deploy the existing project
 

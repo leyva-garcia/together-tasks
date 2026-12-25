@@ -16,7 +16,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 textarea{font:inherit;width:100%;border:1px solid #cbdcd2;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f9fbf9;color:#172d26}
 #owner-panel h3,#transfer h3{margin-top:18px}
 #members .outline{padding:8px 12px}
-.head-actions{display:flex;align-items:center;gap:8px}
+.head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 button.task-text{border:0;background:none;padding:6px 0;color:inherit;text-align:left;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .unassigned{font-style:italic}
 #assign-title{overflow-wrap:anywhere}

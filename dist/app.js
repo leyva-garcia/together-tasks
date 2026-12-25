@@ -7,7 +7,7 @@ const cloud=configured && !new URLSearchParams(location.search).has("local");
 if(configured){
  const modeLink=document.createElement("a");
  modeLink.href=cloud?"?local":"./";
- setText(modeLink,cloud?"Use locally":"Shared lists");
+ setText(modeLink,cloud?"Switch to private lists":"Switch to shared lists");
  modeLink.className="text-button";
  $("mode").after(modeLink);
 }
@@ -369,10 +369,10 @@ async function signIn(){
 }
 async function init(){
  if(!cloud){
-  setText($("mode"),"Local preview");say("Demo mode · Changes are saved on this device only.");
-  $("join-group").hidden=true;$("transfer").hidden=false;setText($("share-help"),"This preview saves tasks in your browser. Choose Shared lists to sign in when cloud sharing is configured.");localLoad();return;
+  setText($("mode"),"Private lists · this device only");say("Demo mode · Changes are saved on this device only.");
+  $("join-group").hidden=true;$("transfer").hidden=false;setText($("share-help"),"Private lists are saved only in this browser. To share with others, tap Switch to shared lists and sign in.");localLoad();return;
  }
- setText($("mode"),"Cloud mode");setText($("share-help"),"Sign in with Google and choose Manage to create a list or join one with a code. To invite someone, open Manage and tap Share invitation. Share it privately. Anyone with the link or code can sign in and join.");
+ setText($("mode"),"Shared lists · online");setText($("share-help"),"Sign in with Google and choose Manage to create a list or join one with a code. To invite someone, open Manage and tap Share invitation. Share it privately. Anyone with the link or code can sign in and join.");
  $("account").hidden=false;
  try{
  const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.49.4");
