@@ -1,0 +1,87 @@
+# Together Tasks
+
+A mobile-friendly shared to-do list for families, friends and small groups. The app uses plain HTML, CSS and JavaScript. Supabase provides Google sign-in, private lists and real-time updates. Local mode stores lists in the current browser.
+
+## Run locally
+
+From the directory containing this README, run the following command with Python 3.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+- [Shared lists](http://localhost:8000/) connects to the configured Supabase project. Changes affect real lists.
+- [Local mode](http://localhost:8000/?local) works without an account. Local tasks stay in that browser and are never uploaded automatically.
+
+No build or package installation is required to run the app. Serve only `dist/`. The database script, tests and this guide belong outside the public directory.
+
+## Using the app
+
+Enter a task, optionally assign it, then press **Add** or Enter. Tap the circle to complete or reopen a task. Expand **Done** to see completed tasks. Use **×** to remove a task and **Undo** to reverse the action.
+
+On HTTPS or localhost, choose English or Español and tap **Dictate**. Review the transcription before submitting. Speech recognition depends on browser support and microphone permission. The browser may process audio remotely.
+
+For a shared list, sign in with Google and select **Manage → Create**. Reopen **Manage** and tap the invitation code to copy it. Another signed-in user can paste it into **Join with a code**.
+
+**Keep codes private.** Anyone signed in with a valid code can join, edit tasks and share the code. Codes do not expire. Member removal and code rotation are unavailable. Removed tasks remain in the database for synchronization and Undo and can still be read by members through the API.
+
+## Deploy the existing project
+
+The TogetherTasks database, membership policies, Realtime publication and Google provider are already configured. **Skip the database installation for this project.** Both accounts use the same database on localhost and the deployed site.
+
+### 1. Vercel
+
+For personal, non-commercial use, select [Vercel Hobby](https://vercel.com/pricing). Keep Supabase on Free and Google Cloud billing disabled. A free Vercel subdomain is sufficient.
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | Folder containing this README and dist, usually `./` |
+| Framework Preset | Other |
+| Build Command | Override and leave empty |
+| Install Command | Leave empty |
+| Output Directory | `dist` |
+| Environment Variables | None required |
+
+Include `dist/` in the repository. It contains the application source. The optional smoke test runs locally and needs no deployment step. See [Vercel build settings](https://vercel.com/docs/builds/configure-a-build).
+
+After deploying, replace `YOUR-SITE.vercel.app` below with the stable production hostname. Use the homepage at `/` for sign-in because the app returns to the path where login started.
+
+### 2. Supabase
+
+Open [Authentication → URL Configuration](https://supabase.com/dashboard/project/vxxmpdmdmqczfcjugvgr/auth/url-configuration).
+
+- Replace the default Site URL with `https://YOUR-SITE.vercel.app/`.
+- Add `https://YOUR-SITE.vercel.app/` to Redirect URLs and keep `http://localhost:8000/`.
+- Save changes. Use exact URLs for production. See [Supabase redirect settings](https://supabase.com/docs/guides/auth/redirect-urls).
+
+### 3. Google Cloud
+
+Open [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients?project=together-tasks-518815) and select **Together Tasks Web**.
+
+- Under Authorized JavaScript origins, add `https://YOUR-SITE.vercel.app` and keep `http://localhost:8000`. Omit trailing slashes.
+- Keep the authorized redirect URI set to `https://vxxmpdmdmqczfcjugvgr.supabase.co/auth/v1/callback`.
+- Save and test sign-in from the deployed homepage.
+
+## Set up a separate Supabase project
+
+Only follow these steps for a new, empty database.
+
+1. Create a Free project in the [Supabase dashboard](https://supabase.com/dashboard). Run [database/schema.sql](database/schema.sql) once in SQL Editor. It creates the groups, group_members and tasks tables, row-level security policies, membership functions and Realtime publication entry.
+2. Verify that `public.tasks` is included in [supabase_realtime](https://supabase.com/docs/guides/realtime/postgres-changes).
+3. In [dist/config.js](dist/config.js), set `supabaseUrl` and `supabaseKey` to the new project URL and [publishable key](https://supabase.com/docs/guides/api/api-keys). Leave both blank for local-only use. This file is public. Never commit a database password, service-role key, secret key or Google client secret.
+4. Configure the site and redirect URLs above for the new project. For local-only development with Google login, use `http://localhost:8000/` as the Site URL until deployment.
+5. Copy the new project's Google provider callback from Supabase Authentication. Configure the Google consent screen, create a Web application OAuth client, add the app origins and register the new callback. Add test users if required by the consent screen.
+6. Save the client ID and secret in the new Supabase Google provider settings and enable it. Follow the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+
+## Verify a release
+
+Run `node smoke.cjs` from the repository root with Playwright available to Node and Microsoft Edge installed. This optional test uses local mode and simulated speech.
+
+Local testing with two Google accounts in Chrome and Edge verified private list visibility, invalid and valid invitations, two-way updates, deletion, restoration and stale Undo dismissal. Repeat these checks after deployment.
+
+1. Sign in from the production homepage. Confirm Google returns to that same site.
+2. Create a list. In a separate browser or device with a different account, confirm the list is hidden and an invalid code fails. Join with the correct code.
+3. Add and assign a task. Complete it in one browser, then reopen it in the other. Confirm both update without a reload and the first browser clears its stale Undo notice.
+4. Remove and restore the task. If updates require a reload, check the Realtime publication and connection.
+5. Test dictation in both languages on a phone over HTTPS. Verify typing still works if microphone permission is denied.
+6. Check that the deployed site does not serve the README, setup guide or database script.

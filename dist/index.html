@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#145c44"><title>Together Tasks</title>
+<link rel="stylesheet" href="style.css"><script src="config.js"></script><script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="shell">
+<header><div class="brand"><span class="logo" aria-hidden="true">✓</span><div><h1>Together Tasks</h1><p>One list, everyone together.</p></div></div><button id="account" class="quiet" type="button" hidden>Sign in</button></header>
+<section class="groupbar"><div><label for="group">Your list</label><select id="group"></select></div><button id="groups" class="outline" type="button">Manage</button></section>
+<div id="notice" class="notice" role="status"></div>
+<section class="card">
+<div class="section-head"><div><h2>Tasks</h2><p id="count"></p></div><span class="meter" id="meter" aria-hidden="true"></span></div>
+<form id="add-form" autocomplete="off">
+<label class="sr" for="task">New task</label><div class="add-row"><input id="task" required maxlength="240" placeholder="What needs to be done?" enterkeyhint="go"><button class="primary" id="add" type="submit">+ Add</button></div>
+<div id="voice" hidden>
+<button class="quiet" id="mic" type="button" aria-pressed="false">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
+<span id="mic-label">Dictate</span></button>
+<select aria-label="Dictation language" id="language"><option value="en-US">English</option><option value="es-ES" lang="es">Español</option></select>
+</div>
+<p id="speech-status" role="status"></p>
+<label class="sr" for="assignee">Assign to (optional)</label><input id="assignee" maxlength="60" placeholder="Assign to (optional)" enterkeyhint="go">
+</form>
+<div id="undo-bar" class="undo-bar" role="status" hidden><span id="undo-text"></span><button id="undo" type="button" class="text-button">Undo</button></div>
+<ul id="tasks" aria-label="Open tasks"></ul><details id="completed" open hidden><summary id="completed-label">Done</summary><ul id="done-tasks" aria-label="Completed tasks"></ul></details>
+<div id="empty" hidden><span>✓</span><h3>No tasks here</h3><p>Add a task to get started.</p></div>
+</section>
+<footer><span id="mode"></span><button id="help" class="text-button">How sharing works</button></footer>
+</main>
+<dialog id="group-dialog"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Manage lists</h2><form id="create-group"><label for="new-group">New list name</label><div class="add-row"><input id="new-group" required maxlength="80" placeholder="Family" enterkeyhint="go"><button class="primary">Create</button></div></form><form id="join-group"><label for="invite">Join with a code</label><div class="add-row"><input id="invite" required placeholder="Invitation code" enterkeyhint="go"><button class="outline">Join</button></div></form><div id="invite-panel" hidden><label>Your invitation code</label><button id="copy-code" class="outline" type="button"></button></div><p id="group-message" role="status"></p></dialog>
+<dialog id="help-dialog"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Keep everyone in sync</h2><p>Enter a task and press Add, Enter, or Go on your phone. Tap the circle to mark it done; tap it again to reopen it. Use the × button to remove a task from the list. Tap Undo to reverse your last change.</p><p>Choose English or Español and tap Dictate in a supported browser. Your browser may send audio to its speech service. Review the text before adding it.</p><p id="share-help"></p></dialog>
+</body></html>
+
