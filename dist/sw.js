@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens offline. Never caches Supabase data.
 const CACHE = "together-tasks-v1";
 const SHELL = [
-  "./", "style.css", "config.js", "app.js", "voice.js", "pwa.js",
+  "./", "style.css", "config.js", "app.js", "language.js", "voice.js", "pwa.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"
 ];
 const shellUrls = new Set(SHELL.map(path => new URL(path, self.location).href));

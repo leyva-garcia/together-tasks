@@ -1,7 +1,9 @@
+import { setText } from "./language.js";
+
 export function setupVoice($) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = $("mic"), language = $("language"), task = $("task");
-  const status = message => $("speech-status").textContent = message;
+  const status = message => setText($("speech-status"), message);
   let active;
   // Speech recognition is unreliable in iPhone and iPad Home Screen apps.
   const homeScreen = navigator.standalone === true;
@@ -11,19 +13,10 @@ export function setupVoice($) {
     return () => {};
   }
   $("voice").hidden = false;
-  language.value = navigator.language.startsWith("es") ? "es-ES" : "en-US";
-  try {
-    const saved = localStorage.getItem("together-language");
-    if (["en-US","es-ES"].includes(saved)) language.value = saved;
-  } catch {}
-  language.onchange = () => {
-    try { localStorage.setItem("together-language", language.value); } catch {}
-  };
-
   function finish(message = "") {
     active = null;
     mic.setAttribute("aria-pressed", "false");
-    $("mic-label").textContent = "Dictate";
+    setText($("mic-label"), "Dictate");
     language.disabled = false;
     status(message);
   }
@@ -55,7 +48,7 @@ export function setupVoice($) {
         if (active === recognition) finish(homeScreen ? keyboardHint : "No speech detected. Try again.");
       };
       mic.setAttribute("aria-pressed", "true");
-      $("mic-label").textContent = "Cancel";
+      setText($("mic-label"), "Cancel");
       language.disabled = true;
       status("Listening…");
       recognition.start();

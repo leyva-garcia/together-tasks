@@ -17,15 +17,17 @@ No build or package installation is required to run the app. Serve only `dist/`.
 
 ## Using the app
 
-Enter a task, optionally assign it, then press **Add** or Enter. Tap the circle to complete or reopen a task. Expand **Done** to see completed tasks. Use **×** to remove a task and **Undo** to reverse the action.
+Enter a task, optionally assign it, then press **Add** or Enter. Click or tap a task once to choose or change who does it. Double-click or double-tap it to complete or reopen it, or use its circle. Expand **Done** to see completed tasks. Use **×** to remove a task and **Undo** to reverse the action.
 
-On HTTPS or localhost, choose English or Español and tap **Dictate**. Review the transcription before submitting. Speech recognition depends on browser support and microphone permission. The browser may process audio remotely.
+Choose English or Español at the top to change the app and dictation language. The browser remembers the choice.
 
-For a shared list, sign in with Google and select **Manage → Create**. Reopen **Manage** and tap the invitation code to copy it. Another signed-in user can paste it into **Join with a code**.
+On HTTPS or localhost, tap **Dictate**. Review the transcription before submitting. Speech recognition depends on browser support and microphone permission. The browser may process audio remotely.
+
+For a shared list, sign in with Google and select **Manage → Create**. Reopen **Manage** and tap **Share invitation** to send a link with any app on your phone. Browsers without a share menu copy the link instead. The other person opens it, signs in with Google and confirms. They can also paste the code into **Join with a code**.
 
 **Keep codes private.** Anyone signed in with a valid code can join, edit tasks and share the code. Codes work until the list owner changes them. Removed tasks remain in the database for synchronization and Undo and can still be read by members through the API.
 
-The person who created a list is its owner. In **Manage**, the owner can see each member's name and email, remove members and generate a new code. The old code stops working immediately. Removing someone also changes the code, because they have already seen the old one. Remaining members can see and share the new code.
+The person who created a list is its owner. In **Manage**, the owner can see each member's name and email, remove members and generate a new code. The old code and links that contain it stop working immediately. Removing someone also changes the code, because they have already seen the old one. Remaining members can see and share the new code.
 
 ## Install on a phone
 
@@ -41,6 +43,8 @@ On iPhone and iPad, the installed app keeps its data separate from Safari. Sign 
 ## Deploy the existing project
 
 **Before deploying list owner controls**, run [database/002_list_owners.sql](database/002_list_owners.sql) once in the [Supabase SQL Editor](https://supabase.com/dashboard/project/vxxmpdmdmqczfcjugvgr/sql/new). It keeps existing lists, members and tasks. The final query shows lists whose creator could not be identified. Set `created_by` for those manually to one of their members.
+
+**Before deploying click-to-assign**, run [database/003_assign_tasks.sql](database/003_assign_tasks.sql) once in the same editor. It lets list members change who a task is assigned to.
 
 The TogetherTasks database, membership policies, Realtime publication and Google provider are already configured. **Skip the database installation for this project.** Both accounts use the same database on localhost and the deployed site.
 
@@ -96,6 +100,7 @@ Local testing with two Google accounts in Chrome and Edge verified private list 
 
 1. Sign in from the production homepage. Confirm Google returns to that same site.
 2. Create a list. In a separate browser or device with a different account, confirm the list is hidden and an invalid code fails. Join with the correct code.
+   Then share an invitation link and join from a signed-out phone.
 3. Add and assign a task. Complete it in one browser, then reopen it in the other. Confirm both update without a reload and the first browser clears its stale Undo notice.
 4. Remove and restore the task. If updates require a reload, check the Realtime publication and connection.
 5. Test dictation in both languages on a phone over HTTPS. Verify typing still works if microphone permission is denied.

@@ -1,4 +1,5 @@
 import { setupVoice } from './voice.js';
+import { t, setText, onLanguageChange } from './language.js';
 const $=id=>document.getElementById(id), config=window.TOGETHER_CONFIG||{};
 const cancelVoice=setupVoice($);
 const configured=Boolean(config.supabaseUrl&&config.supabaseKey);
@@ -6,7 +7,7 @@ const cloud=configured && !new URLSearchParams(location.search).has("local");
 if(configured){
  const modeLink=document.createElement("a");
  modeLink.href=cloud?"?local":"./";
- modeLink.textContent=cloud?"Use locally":"Shared lists";
+ setText(modeLink,cloud?"Use locally":"Shared lists");
  modeLink.className="text-button";
  $("mode").after(modeLink);
 }
@@ -14,12 +15,12 @@ const storageKey="together-tasks-v1";
 const uid=()=>crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join("-");
 let subscribedGroup="",displayedGroup,db,session,channel,groups=[],tasks=[],groupId="",busy=false,undoAction=null;
 const saved=()=>{try{return JSON.parse(localStorage.getItem(storageKey))}catch{return null}};
-let local=saved()||{groups:[{id:"family",name:"Family"}],groupId:"family",tasks:[
-{id:uid(),group_id:"family",title:"Grocery shopping",assignee:"Tom",done:false,created_at:new Date().toISOString()},
-{id:uid(),group_id:"family",title:"Water the plants",assignee:"Maria",done:false,created_at:new Date().toISOString()},
-{id:uid(),group_id:"family",title:"Pay the electricity bill",assignee:"",done:true,created_at:new Date().toISOString()}]};
+let local=saved()||{groups:[{id:"family",name:t("Family")}],groupId:"family",tasks:[
+{id:uid(),group_id:"family",title:t("Grocery shopping"),assignee:"Tom",done:false,created_at:new Date().toISOString()},
+{id:uid(),group_id:"family",title:t("Water the plants"),assignee:"Maria",done:false,created_at:new Date().toISOString()},
+{id:uid(),group_id:"family",title:t("Pay the electricity bill"),assignee:"",done:true,created_at:new Date().toISOString()}]};
 function persist(){localStorage.setItem(storageKey,JSON.stringify(local))}
-function say(message){$("notice").textContent=message}
+function say(message,values){setText($("notice"),message,values)}
 function fail(error){say(cloud&&!navigator.onLine?"You're offline. Shared lists need a connection.":error?.message||String(error))}
 function render(){
  if(displayedGroup!==groupId){
@@ -29,18 +30,18 @@ function render(){
  $("group").replaceChildren(...groups.map(g=>{const o=document.createElement("option");o.value=g.id;o.textContent=g.name;return o}));
  $("group").value=groupId;
  const active=tasks.filter(t=>t.group_id===groupId), done=active.filter(t=>t.done).length;
- $("count").textContent=active.length?done+" of "+active.length+" complete":"A fresh start";
+ setText($("count"),active.length?"{done} of {total} complete":"A fresh start",{done,total:active.length});
  $("meter").style.setProperty("--progress",(active.length?done/active.length*100:0)+"%");
  const showing=active.sort((a,b)=>Number(a.done)-Number(b.done)||a.created_at.localeCompare(b.created_at));
- $("tasks").replaceChildren();$("done-tasks").replaceChildren();$("completed").hidden=!done;$("completed-label").textContent="Done ("+done+")";
- for(const t of showing){
-  const li=document.createElement("li");li.className=t.done?"done":"";
-  const check=document.createElement("button");check.className="check";check.type="button";check.textContent=t.done?"✓":"";check.setAttribute("aria-label",(t.done?"Reopen: ":"Complete: ")+t.title);check.setAttribute("aria-pressed",String(t.done));check.onclick=()=>mutate(t,"toggle");
-  const wrap=document.createElement("div");wrap.className="task-text";
-  const title=document.createElement("span");title.className="task-title";title.textContent=t.title;wrap.append(title);
-  if(t.assignee){const a=document.createElement("span");a.className="assignee";a.textContent=t.assignee;wrap.append(a)}
-  const del=document.createElement("button");del.className="delete";del.textContent="×";del.type="button";del.setAttribute("aria-label","Delete: "+t.title);del.onclick=()=>mutate(t,"delete");
-  li.append(check,wrap,del);$(t.done?"done-tasks":"tasks").append(li);
+ $("tasks").replaceChildren();$("done-tasks").replaceChildren();$("completed").hidden=!done;setText($("completed-label"),"Done ({count})",{count:done});
+ for(const task of showing){
+  const li=document.createElement("li");li.className=task.done?"done":"";
+  const check=document.createElement("button");check.className="check";check.type="button";check.textContent=task.done?"✓":"";check.setAttribute("aria-label",t(task.done?"Reopen: {title}":"Complete: {title}",{title:task.title}));check.setAttribute("aria-pressed",String(task.done));check.onclick=()=>mutate(task,"toggle");
+  const text=document.createElement("button");text.className="task-text";text.type="button";text.setAttribute("aria-label",t("Assign: {title}",{title:task.title})+(task.assignee?" · "+task.assignee:""));text.onclick=event=>tapTask(task,event);
+  const title=document.createElement("span");title.className="task-title";title.textContent=task.title;text.append(title);
+  if(task.assignee||!task.done){const person=document.createElement("span");person.className=task.assignee?"assignee":"assignee unassigned";person.textContent=task.assignee||t("Tap to assign");text.append(person)}
+  const del=document.createElement("button");del.className="delete";del.textContent="×";del.type="button";del.setAttribute("aria-label",t("Delete: {title}",{title:task.title}));del.onclick=()=>mutate(task,"delete");
+  li.append(check,text,del);$(task.done?"done-tasks":"tasks").append(li);
  }
  $("empty").hidden=showing.length>0;
  $("mic").disabled=$("task").disabled=$("assignee").disabled=$("add").disabled=!g||busy;
@@ -75,7 +76,7 @@ async function getTasks(){
   const expected=undoAction?.expected;
   if(expected){
    const active=tasks.find(task=>task.id===expected.id);
-   if(expected.removed_at ? active : active?.done!==expected.done)clearUndo();
+   if(expected.removed_at ? active : "assignee" in expected ? active?.assignee!==expected.assignee : active?.done!==expected.done)clearUndo();
   }
   render();
  }
@@ -92,7 +93,7 @@ async function subscribe(){
 async function resume(){
  if(!cloud||!session||document.hidden||busy)return;
  if(!navigator.onLine)return fail();
- await getGroups().catch(fail);
+ await getGroups().then(offerInvite).catch(fail);
 }
 document.addEventListener("visibilitychange",resume);
 addEventListener("online",resume);
@@ -100,11 +101,11 @@ addEventListener("offline",resume);
 function clearUndo(){
  undoAction=null;
  $("undo-bar").hidden=true;
- $("undo-text").textContent="";
+ setText($("undo-text"),"");
 }
-function offerUndo(label,callback,expected){
+function offerUndo(label,callback,expected,values){
  undoAction={callback,expected};
- $("undo-text").textContent=label;
+ setText($("undo-text"),label,values);
  $("undo-bar").hidden=false;
 }
 $("undo").onclick=async()=>{
@@ -140,6 +141,49 @@ async function mutate(t,op){
  await getTasks();
  }catch(e){fail(e)}
 }
+// One tap assigns; a second tap within 300 ms completes instead.
+let tap=null;
+function tapTask(task,event){
+ // Keyboard and screen reader activation has no double tap.
+ if(event.detail===0)return openAssign(task);
+ const second=tap?.id===task.id;
+ clearTimeout(tap?.timer);tap=null;
+ if(second)return mutate(task,"toggle");
+ tap={id:task.id,timer:setTimeout(()=>{tap=null;openAssign(task)},300)};
+}
+let assigning=null;
+function openAssign(task){
+ if(document.querySelector("dialog[open]")||task.group_id!==groupId)return;
+ assigning={...task};
+ $("assign-title").textContent=task.title;
+ $("assign-name").value=task.assignee;
+ const people=[...new Set(tasks.filter(x=>x.group_id===groupId&&x.assignee).map(x=>x.assignee))].sort();
+ $("people").replaceChildren(...people.map(name=>{const option=document.createElement("option");option.value=name;return option}));
+ $("assign-dialog").showModal();$("assign-name").select();
+}
+$("assign-form").onsubmit=async event=>{
+ event.preventDefault();
+ const task=assigning,assignee=$("assign-name").value.trim();
+ $("assign-dialog").close();
+ if(!task||assignee===task.assignee)return;
+ try{
+  if(!await saveAssignee(task,assignee))return say("Someone else changed this task. Please try again.");
+  if(groupId!==task.group_id)return;
+  offerUndo(assignee?"Task assigned to {name}":"Task unassigned",()=>saveAssignee({...task,assignee},task.assignee),{id:task.id,assignee},{name:assignee});
+ }catch(e){e?.code==="42501"?say("Assigning needs a database update. Ask the person who runs this app."):fail(e)}
+};
+async function saveAssignee(expected,assignee){
+ if(!cloud){
+  const task=local.tasks.find(x=>x.id===expected.id);
+  if(task)task.assignee=assignee;
+  localLoad();return Boolean(task);
+ }
+ // Only replace the name this person saw, so simultaneous changes aren't lost.
+ const {data,error}=await db.from("tasks").update({assignee}).eq("id",expected.id).eq("assignee",expected.assignee).is("removed_at",null).select("id").maybeSingle();
+ if(error)throw error;
+ await getTasks();
+ return Boolean(data);
+}
 $("add-form").addEventListener("submit",async e=>{
  e.preventDefault();if(busy||!groupId)return;
  const title=$("task").value.trim(),assignee=$("assignee").value.trim();if(!title)return;
@@ -154,9 +198,9 @@ $("add-form").addEventListener("submit",async e=>{
 
 $("group").onchange=async()=>{clearUndo();groupId=$("group").value;if(cloud)await subscribe().catch(fail);else{local.groupId=groupId;localLoad()}};
 $("groups").onclick=async()=>{
- $("group-message").textContent="";$("members").replaceChildren();$("group-dialog").showModal();
+ setText($("group-message"),"");$("members").replaceChildren();$("group-dialog").showModal();
  // Another member may have changed the code or the member list.
- if(cloud)try{await getGroups();await showMembers()}catch(e){$("group-message").textContent=e.message}
+ if(cloud)try{await getGroups();await showMembers()}catch(e){setText($("group-message"),e.message)}
 };
 async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
 async function showMembers(){
@@ -167,40 +211,40 @@ async function showMembers(){
  if(gid!==groupId||!ownsGroup())return;
  $("members").replaceChildren(...members.map(m=>{
   const li=document.createElement("li"),wrap=document.createElement("div"),name=document.createElement("span");
-  const label=m.name||m.email||"Member";
-  wrap.className="task-text";name.className="task-title";name.textContent=label+(m.is_owner?" (you)":"");wrap.append(name);
+  const label=m.name||m.email||t("Member");
+  wrap.className="task-text";name.className="task-title";name.textContent=m.is_owner?t("{name} (you)",{name:label}):label;wrap.append(name);
   if(m.name&&m.email){const email=document.createElement("span");email.className="assignee";email.textContent=m.email;wrap.append(email)}
   li.append(wrap);
   if(!m.is_owner){
-   const remove=document.createElement("button");remove.type="button";remove.className="outline";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+label);
-   remove.onclick=()=>changeCode(remove,"Remove "+label+"? The invitation code will also change so they can't use the old one to rejoin.","remove_task_group_member",{gid,member:m.user_id},label+" was removed. The invitation code changed.");
+   const remove=document.createElement("button");remove.type="button";remove.className="outline";remove.textContent=t("Remove");remove.setAttribute("aria-label",t("Remove {name}",{name:label}));
+   remove.onclick=()=>changeCode(remove,"Remove {name}? The invitation code will also change so they can't use the old one to rejoin.","remove_task_group_member",{gid,member:m.user_id},"{name} was removed. The invitation code changed.",{name:label});
    li.append(remove);
   }
   return li;
  }));
 }
-async function changeCode(button,question,action,args,message){
- if(!confirm(question))return;
+async function changeCode(button,question,action,args,message,values){
+ if(!confirm(t(question,values)))return;
  button.disabled=true;
  try{
   const code=await rpc(action,args),g=groups.find(g=>g.id===args.gid);
   if(g)g.invite_code=code;
-  render();$("group-message").textContent=message;
+  render();setText($("group-message"),message,values);
   await showMembers();
- }catch(e){$("group-message").textContent=e.message}finally{button.disabled=false}
+ }catch(e){setText($("group-message"),e.message)}finally{button.disabled=false}
 }
 $("new-code").onclick=()=>changeCode($("new-code"),"Generate a new code? The old code will stop working. Current members stay in the list.","rotate_task_group_code",{gid:groupId},"New invitation code ready. The old one no longer works.");
 $("copy-lists").onclick=async()=>{
  const text=JSON.stringify({app:"together-tasks",version:1,groups:local.groups,tasks:local.tasks});
- try{await navigator.clipboard.writeText(text);$("group-message").textContent="Lists copied. Paste them in the other app."}
- catch{$("backup").value=text;$("backup").select();$("group-message").textContent="Copy the selected text, then paste it in the other app."}
+ try{await navigator.clipboard.writeText(text);setText($("group-message"),"Lists copied. Paste them in the other app.")}
+ catch{$("backup").value=text;$("backup").select();setText($("group-message"),"Copy the selected text, then paste it in the other app.")}
 };
 $("import-lists").onsubmit=e=>{
  e.preventDefault();
  try{
   const added=importLists($("backup").value);
-  $("backup").value="";localLoad();$("group-message").textContent=added+(added===1?" task added.":" tasks added.");
- }catch{$("group-message").textContent="That doesn't look like copied lists. Copy them again and paste all of the text."}
+  $("backup").value="";localLoad();setText($("group-message"),added===1?"1 task added.":"{count} tasks added.",{count:added});
+ }catch{setText($("group-message"),"That doesn't look like copied lists. Copy them again and paste all of the text.")}
 };
 function importLists(text){
  const data=JSON.parse(text);
@@ -229,31 +273,94 @@ $("create-group").onsubmit=async e=>{
  if(cloud){if(!session)throw Error("Sign in first.");const {data,error}=await db.rpc("create_task_group",{group_name:name});if(error)throw error;await getGroups(data)}
  else{const g={id:uid(),name};local.groups.push(g);local.groupId=g.id;localLoad()}
  $("new-group").value="";$("group-dialog").close();
- }catch(err){$("group-message").textContent=err.message}
+ }catch(err){setText($("group-message"),err.message)}
 };
-$("join-group").onsubmit=async e=>{e.preventDefault();try{if(!session)throw Error("Sign in first.");const {data,error}=await db.rpc("join_task_group",{code:$("invite").value.trim()});if(error)throw error;await getGroups(data);$("invite").value="";$("group-dialog").close()}catch(err){$("group-message").textContent=err.message}};
-$("copy-code").onclick=async()=>{try{await navigator.clipboard.writeText($("copy-code").textContent);$("group-message").textContent="Invitation code copied."}catch{$("group-message").textContent="Copy the visible invitation code."}};
+$("join-group").onsubmit=async e=>{e.preventDefault();try{if(!session)throw Error("Sign in first.");const {data,error}=await db.rpc("join_task_group",{code:$("invite").value.trim()});if(error)throw error;await getGroups(data);$("invite").value="";$("group-dialog").close()}catch(err){setText($("group-message"),err.message)}};
+$("copy-code").onclick=async()=>{try{await navigator.clipboard.writeText($("copy-code").textContent);setText($("group-message"),"Invitation code copied.")}catch{setText($("group-message"),"Copy the visible invitation code.")}};
+$("share-invite").onclick=async()=>{
+ const g=groups.find(g=>g.id===groupId);
+ if(!g?.invite_code)return;
+ // Browsers don't send the part after # to the server.
+ const link=location.origin+location.pathname+"#join="+g.invite_code;
+ const text=t("Join my list \"{name}\" on Together Tasks:",{name:g.name});
+ if(navigator.share)try{await navigator.share({title:"Together Tasks",text,url:link});return}catch(e){if(e.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(text+" "+link);setText($("group-message"),"Invitation link copied. Paste it in a message.")}
+ catch{setText($("group-message"),"Copy this link: {link}",{link})}
+};
+// Keep an opened invitation in this tab while Google sign-in leaves and returns.
+const inviteKey="together-invite";
+let invitation="";
+try{invitation=sessionStorage.getItem(inviteKey)||""}catch{}
+function setInvitation(code){
+ invitation=code;
+ try{if(code)sessionStorage.setItem(inviteKey,code);else sessionStorage.removeItem(inviteKey)}catch{}
+}
+function readInviteLink(){
+ const code=location.hash.match(/^#join=([\w-]{1,64})$/)?.[1];
+ if(!code)return;
+ setInvitation(code);
+ history.replaceState(null,"",location.pathname+location.search);
+ if(!cloud&&configured)location.replace("./");
+}
+readInviteLink();
+addEventListener("hashchange",()=>{readInviteLink();if(db)offerInvite()});
+function offerInvite(){
+ if(!cloud||!invitation)return;
+ const joined=groups.find(g=>g.invite_code===invitation);
+ if(joined){
+  setInvitation("");$("join-dialog").close();
+  getGroups(joined.id).then(()=>say("You're already in {name}.",{name:joined.name})).catch(fail);
+  return;
+ }
+ setText($("accept"),session?"Join list":"Sign in with Google to join");
+ $("accept").hidden=false;setText($("join-message"),"");
+ if($("join-dialog").open)return;
+ for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
+ $("join-dialog").showModal();
+}
+$("join-dialog").onclose=()=>setInvitation("");
+$("accept-invite").onsubmit=async event=>{
+ event.preventDefault();
+ $("accept").disabled=true;
+ try{
+  if(!session)return await signIn();
+  const id=await rpc("join_task_group",{code:invitation});
+  $("join-dialog").close();
+  await getGroups(id);
+  const g=groups.find(g=>g.id===id);
+  if(g)say("You joined {name}.",{name:g.name});
+ }catch(e){
+  const expired=e.message==="Invalid invitation code";
+  if(expired)$("accept").hidden=true;
+  if($("join-dialog").open)setText($("join-message"),expired?"This invitation no longer works. Ask for a new one.":e.message);else fail(e);
+ }finally{$("accept").disabled=false}
+};
+async function signIn(){
+ const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+ if(error)throw error;
+}
 async function init(){
  if(!cloud){
-  $("mode").textContent="Local preview";say("Demo mode · Changes are saved on this device only.");
-  $("join-group").hidden=true;$("transfer").hidden=false;$("share-help").textContent="This preview saves tasks in your browser. Choose Shared lists to sign in when cloud sharing is configured.";localLoad();return;
+  setText($("mode"),"Local preview");say("Demo mode · Changes are saved on this device only.");
+  $("join-group").hidden=true;$("transfer").hidden=false;setText($("share-help"),"This preview saves tasks in your browser. Choose Shared lists to sign in when cloud sharing is configured.");localLoad();return;
  }
- $("mode").textContent="Cloud mode";$("share-help").textContent="Sign in with Google and choose Manage to create a list or join one with a code. To invite someone, open Manage and tap your code to copy it. Share it privately. Anyone with the code can sign in and join.";
+ setText($("mode"),"Cloud mode");setText($("share-help"),"Sign in with Google and choose Manage to create a list or join one with a code. To invite someone, open Manage and tap Share invitation. Share it privately. Anyone with the link or code can sign in and join.");
  $("account").hidden=false;
  try{
  const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.49.4");
  db=createClient(config.supabaseUrl,config.supabaseKey);
  $("account").onclick=async()=>{
  try{if(session){const {error}=await db.auth.signOut();if(error)throw error}
- else{const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)throw error}}catch(e){fail(e)}
+ else await signIn()}catch(e){fail(e)}
  };
  db.auth.onAuthStateChange((event,newSession)=>{
- const was=session?.user.id;session=newSession;$("account").textContent=session?"Sign out":"Sign in with Google";
- if(!session){cancelVoice();$("task").value=$("assignee").value=$("invite").value=$("new-group").value="";$("group-dialog").close();groupId="";groups=[];tasks=[];if(channel){db.removeChannel(channel);channel=null}say("Sign in with Google to access your lists.");render()}
- else if(was!==session.user.id||event==="INITIAL_SESSION"){say("Connected · Shared lists sync automatically.");setTimeout(()=>getGroups().catch(fail),0)}
+ const was=session?.user.id;session=newSession;setText($("account"),session?"Sign out":"Sign in with Google");
+ if(!session){cancelVoice();$("task").value=$("assignee").value=$("invite").value=$("new-group").value="";$("group-dialog").close();groupId="";groups=[];tasks=[];if(channel){db.removeChannel(channel);channel=null}say("Sign in with Google to access your lists.");render();offerInvite()}
+ else if(was!==session.user.id||event==="INITIAL_SESSION"){say("Connected · Shared lists sync automatically.");setTimeout(()=>getGroups().then(offerInvite).catch(fail),0)}
  });
  }catch(e){fail(e);render();addEventListener("online",()=>location.reload(),{once:true})}
 }
+onLanguageChange(()=>{cancelVoice();render()});
 render();init();
 
 

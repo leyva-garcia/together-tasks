@@ -28,7 +28,7 @@ alter table public.group_members enable row level security;
 alter table public.tasks enable row level security;
 revoke all on public.groups,public.group_members,public.tasks from anon,authenticated;
 grant select on public.group_members, public.groups, public.tasks to authenticated;
-grant insert(group_id,title,assignee,done), update(done,removed_at) on public.tasks to authenticated;
+grant insert(group_id,title,assignee,done), update(done,removed_at,assignee) on public.tasks to authenticated;
 create policy own_memberships on public.group_members for select to authenticated using (user_id=auth.uid());
 create policy groups_for_members on public.groups for select to authenticated using (
  exists(select 1 from public.group_members m where m.group_id=groups.id and m.user_id=auth.uid())
