@@ -120,7 +120,7 @@ export const spanish = {
   "Copy the visible invitation code.": "Copia el código de invitación que aparece.",
   "Private lists · this device only": "Listas privadas · solo este dispositivo",
   "Shared lists · online": "Listas compartidas · en línea",
-  "Demo mode · Changes are saved on this device only.": "Modo de prueba · Los cambios se guardan solo en este dispositivo.",
+  "Private lists · Changes are saved on this device only.": "Listas privadas · Los cambios se guardan solo en este dispositivo.",
   "Private lists are saved only in this browser. To share with others, tap Switch to shared lists and sign in.": "Las listas privadas se guardan solo en este navegador. Para compartir, toca Cambiar a listas compartidas e inicia sesión.",
   "Sign in with Google and choose Manage to create a list or join one with a code. To invite someone, open Manage and tap Share invitation. Share it privately. Anyone with the link or code can sign in and join.": "Inicia sesión con Google y elige Gestionar para crear una lista o unirte con un código. Para invitar a alguien, abre Gestionar y toca Compartir invitación. Compártela en privado. Cualquiera que tenga el enlace o el código puede iniciar sesión y unirse.",
   "Sign in with Google to access your lists.": "Inicia sesión con Google para ver tus listas.",

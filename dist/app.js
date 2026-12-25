@@ -369,7 +369,7 @@ async function signIn(){
 }
 async function init(){
  if(!cloud){
-  setText($("mode"),"Private lists · this device only");say("Demo mode · Changes are saved on this device only.");
+  setText($("mode"),"Private lists · this device only");say("Private lists · Changes are saved on this device only.");
   $("join-group").hidden=true;$("transfer").hidden=false;setText($("share-help"),"Private lists are saved only in this browser. To share with others, tap Switch to shared lists and sign in.");localLoad();return;
  }
  setText($("mode"),"Shared lists · online");setText($("share-help"),"Sign in with Google and choose Manage to create a list or join one with a code. To invite someone, open Manage and tap Share invitation. Share it privately. Anyone with the link or code can sign in and join.");
